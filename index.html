@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Notepad</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232563eb' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5'/%3E%3C/svg%3E">
+<style>
+:root{--bg:#fff;--chrome:#f3f3f3;--text:#1b1b1b;--muted:#6a6a6a;--line:#e0e0e0;--accent:#005fb8;--hover:rgba(0,0,0,.06);--code:#f0f0f0;--danger:#c42b1c;--fs:15px;
+--ui:"Segoe UI Variable","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;--mono:ui-monospace,Consolas,"Cascadia Mono",Menlo,monospace;color-scheme:light}
+[data-theme=dark]{--bg:#1f1f1f;--chrome:#2b2b2b;--text:#f0f0f0;--muted:#a0a0a0;--line:#3a3a3a;--accent:#60cdff;--hover:rgba(255,255,255,.08);--code:#2d2d2d;--danger:#ff7b6e;color-scheme:dark}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--text);font:13px/1.4 var(--ui);transition:background .15s,color .15s}
+button,input{font:inherit;color:inherit}button{background:none;border:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+#app{display:flex;flex-direction:column;height:100vh;height:100dvh}
+#tabs{display:flex;align-items:flex-end;background:var(--chrome);padding:6px 8px 0;gap:2px}
+#tabList{display:flex;overflow-x:auto;scrollbar-width:none;gap:2px;min-width:0}
+.tab{display:flex;align-items:center;border-radius:8px 8px 0 0;max-width:210px;min-width:90px;flex:none}
+.tab.on{background:var(--bg)}.tab:not(.on):hover{background:var(--hover)}
+.tt{flex:1;text-align:left;padding:8px 6px 8px 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dot{color:var(--accent);margin-left:4px}
+.x,.plus{width:26px;height:26px;border-radius:6px;display:grid;place-items:center;color:var(--muted)}
+.x:hover,.plus:hover{background:var(--hover);color:var(--text)}.plus{margin:0 0 5px 4px;font-size:18px}
+#menubar{display:flex;gap:2px;padding:3px 8px;border-bottom:1px solid var(--line);background:var(--bg)}
+.mb{padding:4px 10px;border-radius:6px}.mb:hover,.mb.on{background:var(--hover)}
+#drop{position:fixed;z-index:30;min-width:260px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:4px;box-shadow:0 8px 28px rgba(0,0,0,.25)}
+.mi{display:flex;width:100%;align-items:center;gap:6px;padding:6px 8px;border-radius:5px;text-align:left}
+.mi:hover{background:var(--hover)}.mi .ck{width:16px;color:var(--accent)}.mi .lb{flex:1}.mi .ky{color:var(--muted);padding-left:20px}
+#drop hr{border:0;border-top:1px solid var(--line);margin:4px 2px}
+#findbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 10px;background:var(--chrome);border-bottom:1px solid var(--line)}
+#findbar input[type=text]{border:1px solid var(--line);background:var(--bg);border-radius:6px;padding:4px 8px;width:170px;max-width:100%}
+.b{padding:4px 10px;border:1px solid var(--line);border-radius:6px}.b:hover{background:var(--hover)}.b[aria-pressed=true]{background:var(--hover);border-color:var(--accent)}
+.b.danger{color:var(--danger)}.muted{color:var(--muted)}
+#panes{flex:1;display:flex;min-height:0}
+#ta{flex:1;min-width:0;resize:none;border:0;outline:0;background:var(--bg);color:var(--text);padding:12px 16px;font:var(--fs)/1.5 var(--mono);tab-size:4}
+#prev{flex:1;min-width:0;overflow:auto;padding:12px 24px 40px;font-size:var(--fs);line-height:1.6}
+.m-edit #prev,.m-preview #ta{display:none}.m-split #prev{border-left:1px solid var(--line)}
+#prev>:first-child{margin-top:0}
+#prev h1,#prev h2{border-bottom:1px solid var(--line);padding-bottom:.25em}
+#prev code{background:var(--code);padding:.1em .35em;border-radius:4px;font-family:var(--mono);font-size:.9em}
+#prev pre{background:var(--code);padding:12px;border-radius:8px;overflow:auto}#prev pre code{padding:0;background:none}
+#prev blockquote{margin:1em 0;padding:0 1em;border-left:4px solid var(--line);color:var(--muted)}
+#prev table{border-collapse:collapse;display:block;overflow:auto}#prev th,#prev td{border:1px solid var(--line);padding:5px 10px}
+#prev img{max-width:100%}#prev a{color:var(--accent)}#prev hr{border:0;border-top:1px solid var(--line)}
+#prev input[type=checkbox]{margin-right:6px}
+#status{display:flex;align-items:center;gap:14px;padding:3px 12px;background:var(--chrome);border-top:1px solid var(--line);font-size:12px;color:var(--muted);white-space:nowrap;overflow-x:auto}
+#status .sp{flex:1}#status .b{padding:1px 8px;font-size:12px}#saved.err{color:var(--danger);font-weight:600}
+dialog{border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);padding:20px;width:min(92vw,420px)}
+dialog::backdrop{background:rgba(0,0,0,.4)}dialog h2{margin:0 0 6px;font-size:17px}dialog p{margin:0 0 16px}.row{display:flex;gap:8px;justify-content:flex-end}
+#toast{position:fixed;left:50%;bottom:44px;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:8px 14px;border-radius:8px;z-index:50;max-width:90vw}
+@media (max-width:700px){.m-split{flex-direction:column}.m-split #prev{border-left:0;border-top:1px solid var(--line)}#ta{padding:10px 12px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="tabs"><div id="tabList" role="tablist"></div><button class="plus" id="addTab" title="New tab (Ctrl+N or Alt+N)" aria-label="New tab">+</button></div>
+  <nav id="menubar" aria-label="Menu"></nav>
+  <div id="drop" hidden></div>
+  <div id="findbar" hidden>
+    <input type="text" id="fq" placeholder="Find" aria-label="Find" autocomplete="off">
+    <input type="text" id="rq" placeholder="Replace with" aria-label="Replace with" autocomplete="off">
+    <label><input type="checkbox" id="fcase"> Match case</label>
+    <span id="fcount" class="muted"></span>
+    <button class="b" id="fPrev" aria-label="Previous match">↑</button><button class="b" id="fNext" aria-label="Next match">↓</button>
+    <button class="b" id="rOne">Replace</button><button class="b" id="rAll">Replace all</button>
+    <button class="b" id="fClose" aria-label="Close find">✕</button>
+  </div>
+  <div id="panes" class="m-edit">
+    <textarea id="ta" spellcheck="false" aria-label="Editor" placeholder="Start typing…"></textarea>
+    <article id="prev" aria-label="Markdown preview"></article>
+  </div>
+  <footer id="status">
+    <span id="pos"></span><span id="counts"></span><span id="saved"></span><span class="sp"></span>
+    <span><button class="b vb" data-v="edit">Edit</button> <button class="b vb" data-v="split">Split</button> <button class="b vb" data-v="preview">Preview</button></span>
+    <span id="zoom"></span><span>UTF-8</span>
+  </footer>
+</div>
+<dialog id="d3"><form method="dialog"><h2>Save changes?</h2><p id="d3t"></p>
+  <div class="row"><button class="b" value="save">Save</button><button class="b" value="discard">Don't save</button><button class="b" value="cancel">Cancel</button></div></form></dialog>
+<input type="file" id="file" accept=".txt,.md,.markdown,text/plain,text/markdown" multiple hidden>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+// ---------- Markdown ----------
+const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const safeUrl = u => /^(https?:|mailto:|#)/i.test(u) ? u : '#';
+function inline(s) {
+  s = esc(s); const codes = [];
+  s = s.replace(/`([^`]+)`/g, (_, c) => { codes.push(c); return '\u0000' + (codes.length - 1) + '\u0000'; });
+  s = s.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (_, a, u) => `<img alt="${a}" src="${safeUrl(u)}">`)
+    .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, t, u) => `<a href="${safeUrl(u)}" target="_blank" rel="noopener noreferrer">${t}</a>`)
+    .replace(/\*\*([^*]+)\*\*|__([^_]+)__/g, (_, a, b) => `<strong>${a || b}</strong>`)
+    .replace(/\*([^*\s][^*]*)\*|\b_([^_]+)_\b/g, (_, a, b) => `<em>${a || b}</em>`)
+    .replace(/~~([^~]+)~~/g, '<del>$1</del>');
+  return s.replace(/\u0000(\d+)\u0000/g, (_, i) => `<code>${codes[i]}</code>`);
+}
+const LI = /^(\s*)([-*+]|\d+\.)\s+(.*)$/, HR = /^\s*([-*_])(\s*\1){2,}\s*$/;
+const startsBlock = x => /^(#{1,6}\s|```|>)/.test(x) || LI.test(x) || HR.test(x);
+function md(src) {
+  const L = src.replace(/\r\n?/g, '\n').split('\n'); let o = '', i = 0, m;
+  while (i < L.length) {
+    const l = L[i];
+    if (/^```/.test(l)) { const b = []; i++; while (i < L.length && !/^```/.test(L[i])) b.push(L[i++]); i++; o += `<pre><code>${esc(b.join('\n'))}</code></pre>`; continue; }
+    if (!l.trim()) { i++; continue; }
+    if ((m = l.match(/^(#{1,6})\s+(.*)$/))) { o += `<h${m[1].length}>${inline(m[2])}</h${m[1].length}>`; i++; continue; }
+    if (HR.test(l)) { o += '<hr>'; i++; continue; }
+    if (l.startsWith('>')) { const b = []; while (i < L.length && L[i].startsWith('>')) b.push(L[i++].replace(/^>\s?/, '')); o += `<blockquote>${md(b.join('\n'))}</blockquote>`; continue; }
+    if (LI.test(l)) {
+      const base = l.match(/^\s*/)[0].length, tag = /\d/.test(l.trim()[0]) ? 'ol' : 'ul', items = [];
+      while (i < L.length) {
+        const mm = L[i].match(LI), ind = L[i].match(/^\s*/)[0].length;
+        if (mm && ind === base) { items.push({ t: mm[3], sub: [] }); i++; }
+        else if (items.length && L[i].trim() && ind > base) { items[items.length - 1].sub.push(L[i].slice(Math.min(base + 2, ind))); i++; }
+        else break;
+      }
+      o += `<${tag}>` + items.map(it => {
+        const tk = it.t.match(/^\[( |x)\]\s+(.*)$/i);
+        return '<li>' + (tk ? `<input type="checkbox" disabled${tk[1] !== ' ' ? ' checked' : ''}>${inline(tk[2])}` : inline(it.t)) + (it.sub.length ? md(it.sub.join('\n')) : '') + '</li>';
+      }).join('') + `</${tag}>`; continue;
+    }
+    if (l.includes('|') && i + 1 < L.length && /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(L[i + 1])) {
+      const cells = r => r.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim());
+      const al = cells(L[i + 1]).map(c => /^:-+:$/.test(c) ? 'center' : /-:$/.test(c) ? 'right' : '');
+      const cell = (t, c, k) => `<${t}${al[k] ? ` style="text-align:${al[k]}"` : ''}>${inline(c || '')}</${t}>`;
+      let h = '<table><thead><tr>' + cells(l).map((c, k) => cell('th', c, k)).join('') + '</tr></thead><tbody>'; i += 2;
+      while (i < L.length && L[i].trim() && L[i].includes('|')) h += '<tr>' + cells(L[i++]).map((c, k) => cell('td', c, k)).join('') + '</tr>';
+      o += h + '</tbody></table>'; continue;
+    }
+    const b = [L[i++]]; while (i < L.length && L[i].trim() && !startsBlock(L[i])) b.push(L[i++]);
+    o += `<p>${b.map(inline).join('<br>')}</p>`;
+  }
+  return o;
+}
+
+// ---------- state ----------
+const K = { s: 'notepad.session.v2', c: 'notepad.settings.v2' };
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); return true; } catch { return false; } }
+};
+const ta = $('#ta'), prev = $('#prev'), root = document.documentElement, mq = matchMedia('(prefers-color-scheme: dark)');
+let S = { theme: 'system', zoom: 100, wrap: true, bar: true, view: 'edit' }, docs = [], act = '', timer = 0;
+const mkDoc = (text = '', name = '', handle = null, dirty = false) => ({ id: uid(), name, text, dirty, handle });
+const cur = () => docs.find(d => d.id === act);
+const tabTitle = d => d.name || (d.text.match(/\S.*/) || [''])[0].trim().slice(0, 22) || 'Untitled';
+let tt = 0;
+function toast(m, ms = 3000) { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => { t.hidden = true; }, ms); }
+
+function applyS() {
+  const dark = S.theme === 'dark' || (S.theme === 'system' && mq.matches);
+  root.dataset.theme = dark ? 'dark' : 'light';
+  root.style.setProperty('--fs', (15 * S.zoom / 100) + 'px');
+  ta.wrap = S.wrap ? 'soft' : 'off'; $('#status').hidden = !S.bar; $('#panes').className = 'm-' + S.view;
+  $('#zoom').textContent = S.zoom + '%';
+  $$('.vb').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === S.view));
+  if (S.view !== 'edit') renderPrev();
+  store.set(K.c, JSON.stringify(S));
+}
+const renderPrev = () => { const d = cur(); if (d) prev.innerHTML = md(d.text); };
+function persist() {
+  const ok = store.set(K.s, JSON.stringify({ act, docs: docs.map(({ id, name, text, dirty }) => ({ id, name, text, dirty })) }));
+  const s = $('#saved'); s.textContent = ok ? 'Draft kept in this browser' : 'Draft NOT stored (storage unavailable)'; s.classList.toggle('err', !ok);
+}
+function renderTabs() {
+  $('#tabList').replaceChildren(...docs.map(d => {
+    const t = el('div', 'tab' + (d.id === act ? ' on' : '')), b = el('button', 'tt', tabTitle(d));
+    t.setAttribute('role', 'tab'); t.setAttribute('aria-selected', d.id === act); b.title = tabTitle(d);
+    if (d.dirty) b.append(el('span', 'dot', '●'));
+    b.onclick = () => setActive(d.id); t.onauxclick = e => { if (e.button === 1) closeDoc(d.id); };
+    const x = el('button', 'x', '✕'); x.setAttribute('aria-label', 'Close tab'); x.onclick = () => closeDoc(d.id);
+    t.append(b, x); return t;
+  }));
+  document.title = tabTitle(cur()) + ' - Notepad';
+}
+function stats() { const v = ta.value, t = v.trim(); $('#counts').textContent = `${t ? t.split(/\s+/).length : 0} words, ${v.length} characters`; }
+function pos() {
+  const p = ta.selectionStart, s = ta.value; let ln = 1, i = -1;
+  while ((i = s.indexOf('\n', i + 1)) !== -1 && i < p) ln++;
+  $('#pos').textContent = `Ln ${ln}, Col ${p - (p ? s.lastIndexOf('\n', p - 1) : -1)}`;
+}
+function setActive(id, focus = true) {
+  act = id; ta.value = cur().text; ta.scrollTop = 0; stats(); pos(); renderTabs(); if (S.view !== 'edit') renderPrev(); persist();
+  if (focus) ta.focus();
+}
+function newTab(text = '', name = '', handle = null, dirty = false) { const d = mkDoc(text, name, handle, dirty); docs.push(d); setActive(d.id); return d; }
+function onEdit() {
+  const d = cur(); d.text = ta.value; d.dirty = true; stats(); pos();
+  clearTimeout(timer); timer = setTimeout(() => { renderTabs(); if (S.view !== 'edit') renderPrev(); persist(); }, 250);
+  if (!$('#findbar').hidden) findCount();
+}
+ta.addEventListener('input', onEdit);
+['keyup', 'click', 'focus'].forEach(ev => ta.addEventListener(ev, pos));
+ta.addEventListener('scroll', () => { if (S.view === 'split') { const r = ta.scrollTop / Math.max(1, ta.scrollHeight - ta.clientHeight); prev.scrollTop = r * (prev.scrollHeight - prev.clientHeight); } });
+ta.addEventListener('keydown', e => { if (e.key === 'Tab' && !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); insert('\t'); } });
+ta.addEventListener('wheel', e => { if (e.ctrlKey) { e.preventDefault(); zoom(e.deltaY < 0 ? 10 : -10); } }, { passive: false });
+function insert(t) { ta.focus(); if (!document.execCommand('insertText', false, t)) { ta.setRangeText(t, ta.selectionStart, ta.selectionEnd, 'end'); onEdit(); } }
+
+// ---------- files ----------
+function download(name, text, type) {
+  const a = el('a'), u = URL.createObjectURL(new Blob([text], { type })); a.href = u; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 1500);
+}
+const FTYPES = [{ description: 'Text or Markdown', accept: { 'text/plain': ['.txt'], 'text/markdown': ['.md', '.markdown'] } }];
+async function saveDoc(d, as) {
+  try {
+    if (window.showSaveFilePicker) {
+      const h = (!as && d.handle) || await showSaveFilePicker({ suggestedName: d.name || 'Untitled.md', types: FTYPES });
+      const w = await h.createWritable(); await w.write(d.text); await w.close(); d.handle = h; d.name = h.name;
+    } else { if (!d.name) d.name = 'Untitled.md'; download(d.name, d.text, 'text/plain;charset=utf-8'); }
+    d.dirty = false; persist(); renderTabs(); toast('Saved ' + d.name); return true;
+  } catch (e) { if (!e || e.name !== 'AbortError') toast('Could not save: ' + ((e && e.message) || e), 5000); return false; }
+}
+async function addFile(f, h) {
+  if (f.size > 20e6) return toast(f.name + ' is too large (20 MB limit).', 4000);
+  const t = await f.text();
+  if (t.includes('\u0000')) return toast(f.name + " doesn't look like a text file.", 4000);
+  newTab(t, f.name, h, false);
+}
+async function openFiles() {
+  if (window.showOpenFilePicker) {
+    try { for (const h of await showOpenFilePicker({ multiple: true, types: FTYPES })) await addFile(await h.getFile(), h); }
+    catch (e) { if (e.name !== 'AbortError') toast('Could not open file: ' + e.message, 4000); }
+  } else $('#file').click();
+}
+$('#file').onchange = async e => { const f = [...e.target.files]; e.target.value = ''; for (const x of f) await addFile(x, null); };
+addEventListener('dragover', e => e.preventDefault());
+addEventListener('drop', async e => { e.preventDefault(); for (const f of e.dataTransfer.files) await addFile(f, null); });
+function exportHtml() {
+  const d = cur(), css = 'body{font:16px/1.6 system-ui,sans-serif;max-width:780px;margin:2rem auto;padding:0 1rem}pre,code{background:#f0f0f0;border-radius:4px}pre{padding:12px;overflow:auto}code{padding:.1em .3em}blockquote{border-left:4px solid #ddd;margin:1em 0;padding:0 1em;color:#666}td,th{border:1px solid #ccc;padding:4px 10px}table{border-collapse:collapse}img{max-width:100%}';
+  download((d.name || 'Untitled').replace(/\.[^.]+$/, '') + '.html', `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(tabTitle(d))}</title><style>${css}</style></head><body>${md(d.text)}</body></html>`, 'text/html;charset=utf-8');
+}
+function ask3(name) {
+  return new Promise(r => { const d = $('#d3'); $('#d3t').textContent = `"${name}" has changes that haven't been saved to a file.`; d.returnValue = 'cancel'; d.onclose = () => r(d.returnValue); d.showModal(); });
+}
+async function closeDoc(id) {
+  const d = docs.find(x => x.id === id), i = docs.indexOf(d);
+  if (d.dirty && d.text.trim()) {
+    const a = await ask3(tabTitle(d));
+    if (a === 'cancel' || a === '') return;
+    if (a === 'save' && !(await saveDoc(d, false))) return;
+  }
+  docs.splice(i, 1);
+  if (!docs.length) newTab(); else if (id === act) setActive(docs[Math.min(i, docs.length - 1)].id); else { renderTabs(); persist(); }
+}
+
+// ---------- find & replace ----------
+const fb = $('#findbar'), fq = $('#fq'), rq = $('#rq');
+const rx = () => new RegExp(fq.value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $('#fcase').checked ? 'g' : 'gi');
+function matches() { if (!fq.value) return []; const r = rx(), s = ta.value, out = []; let m; while ((m = r.exec(s))) { out.push(m.index); if (m.index === r.lastIndex) r.lastIndex++; } return out; }
+function findCount(p) { const ms = matches(), i = ms.indexOf(p); $('#fcount').textContent = !fq.value ? '' : !ms.length ? 'No results' : i >= 0 ? `${i + 1} of ${ms.length}` : `${ms.length} found`; return ms; }
+function step(dir) {
+  const ms = findCount(); if (!ms.length) return;
+  const p = dir > 0 ? (ms.find(i => i >= ta.selectionEnd) ?? ms[0]) : ([...ms].reverse().find(i => i < ta.selectionStart) ?? ms[ms.length - 1]);
+  if (S.view === 'preview') { S.view = 'edit'; applyS(); }
+  ta.focus(); ta.setSelectionRange(p, p + fq.value.length); findCount(p); pos();
+}
+function openFind(rep) {
+  fb.hidden = false; rq.hidden = $('#rOne').hidden = $('#rAll').hidden = !rep;
+  const s = ta.value.slice(ta.selectionStart, ta.selectionEnd); if (s && !s.includes('\n')) fq.value = s;
+  fq.focus(); fq.select(); findCount();
+}
+const closeFind = () => { fb.hidden = true; ta.focus(); };
+function replaceOne() {
+  const sel = ta.value.slice(ta.selectionStart, ta.selectionEnd), q = fq.value;
+  if (q && ($('#fcase').checked ? sel === q : sel.toLowerCase() === q.toLowerCase())) insert(rq.value);
+  step(1);
+}
+function replaceAll() {
+  const n = matches().length; if (!n) return;
+  const out = ta.value.replace(rx(), () => rq.value); ta.focus(); ta.select(); insert(out); toast(`Replaced ${n} match${n === 1 ? '' : 'es'}`); findCount();
+}
+fq.oninput = () => findCount(); $('#fcase').onchange = () => findCount();
+fq.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); step(e.shiftKey ? -1 : 1); } };
+rq.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); replaceOne(); } };
+$('#fNext').onclick = () => step(1); $('#fPrev').onclick = () => step(-1); $('#rOne').onclick = replaceOne; $('#rAll').onclick = replaceAll; $('#fClose').onclick = closeFind;
+
+// ---------- menus ----------
+const zoom = d => { S.zoom = d === 0 ? 100 : Math.min(300, Math.max(50, S.zoom + d)); applyS(); };
+const setView = v => { S.view = v; applyS(); if (v !== 'preview') ta.focus(); };
+const stamp = () => insert(new Date().toLocaleString([], { hour: 'numeric', minute: '2-digit', year: 'numeric', month: 'numeric', day: 'numeric' }));
+const cmd = c => () => { ta.focus(); document.execCommand(c); };
+async function paste() { try { insert(await navigator.clipboard.readText()); } catch { toast('Your browser blocked clipboard access. Press Ctrl+V instead.', 4000); } }
+const MENUS = {
+  File: [{ l: 'New tab', k: 'Ctrl+N', f: () => newTab() }, { l: 'Open…', k: 'Ctrl+O', f: openFiles }, '-',
+    { l: 'Save', k: 'Ctrl+S', f: () => saveDoc(cur(), false) }, { l: 'Save as…', k: 'Ctrl+Shift+S', f: () => saveDoc(cur(), true) },
+    { l: 'Export as HTML', f: exportHtml }, '-', { l: 'Close tab', k: 'Alt+W', f: () => closeDoc(act) }],
+  Edit: [{ l: 'Undo', k: 'Ctrl+Z', f: cmd('undo') }, { l: 'Redo', k: 'Ctrl+Y', f: cmd('redo') }, '-',
+    { l: 'Cut', k: 'Ctrl+X', f: cmd('cut') }, { l: 'Copy', k: 'Ctrl+C', f: cmd('copy') }, { l: 'Paste', k: 'Ctrl+V', f: paste },
+    { l: 'Select all', k: 'Ctrl+A', f: () => { ta.focus(); ta.select(); } }, '-',
+    { l: 'Find', k: 'Ctrl+F', f: () => openFind(false) }, { l: 'Replace', k: 'Ctrl+H', f: () => openFind(true) }, { l: 'Time/Date', k: 'F5', f: stamp }],
+  View: [{ l: 'Zoom in', k: 'Ctrl+=', f: () => zoom(10) }, { l: 'Zoom out', k: 'Ctrl+-', f: () => zoom(-10) }, { l: 'Reset zoom', k: 'Ctrl+0', f: () => zoom(0) }, '-',
+    { l: 'Word wrap', c: () => S.wrap, f: () => { S.wrap = !S.wrap; applyS(); } }, { l: 'Status bar', c: () => S.bar, f: () => { S.bar = !S.bar; applyS(); } }, '-',
+    { l: 'Editor only', c: () => S.view === 'edit', f: () => setView('edit') }, { l: 'Editor and Markdown preview', k: 'Alt+P', c: () => S.view === 'split', f: () => setView('split') },
+    { l: 'Markdown preview only', c: () => S.view === 'preview', f: () => setView('preview') }, '-',
+    { l: 'Theme: system', c: () => S.theme === 'system', f: () => { S.theme = 'system'; applyS(); } }, { l: 'Theme: light', c: () => S.theme === 'light', f: () => { S.theme = 'light'; applyS(); } },
+    { l: 'Theme: dark', c: () => S.theme === 'dark', f: () => { S.theme = 'dark'; applyS(); } }]
+};
+const drop = $('#drop'); let openM = '';
+function closeMenu() { openM = ''; drop.hidden = true; $$('.mb').forEach(b => b.classList.remove('on')); }
+function showMenu(name, btn) {
+  openM = name;
+  drop.replaceChildren(...MENUS[name].map(it => {
+    if (it === '-') return el('hr');
+    const b = el('button', 'mi'); b.append(el('span', 'ck', it.c && it.c() ? '✓' : ''), el('span', 'lb', it.l), el('span', 'ky', it.k || ''));
+    b.onclick = () => { closeMenu(); it.f(); }; return b;
+  }));
+  const r = btn.getBoundingClientRect(); drop.style.left = Math.min(r.left, innerWidth - 270) + 'px'; drop.style.top = r.bottom + 'px'; drop.hidden = false;
+  $$('.mb').forEach(b => b.classList.toggle('on', b === btn));
+}
+for (const name of Object.keys(MENUS)) {
+  const b = el('button', 'mb', name); b.setAttribute('aria-haspopup', 'true');
+  b.onclick = () => openM === name ? closeMenu() : showMenu(name, b); b.onmouseenter = () => { if (openM) showMenu(name, b); };
+  $('#menubar').append(b);
+}
+$('#menubar').addEventListener('mousedown', e => e.preventDefault()); drop.addEventListener('mousedown', e => e.preventDefault());
+document.addEventListener('click', e => { if (!e.target.closest('.mb,#drop')) closeMenu(); });
+$$('.vb').forEach(b => { b.onclick = () => setView(b.dataset.v); });
+$('#addTab').onclick = () => newTab();
+mq.addEventListener('change', applyS);
+
+addEventListener('keydown', e => {
+  const k = e.key.toLowerCase(), m = e.ctrlKey || e.metaKey;
+  if (k === 'escape') { if (openM) closeMenu(); else if (!fb.hidden && !document.querySelector('dialog[open]')) closeFind(); return; }
+  if (document.querySelector('dialog[open]')) return;
+  if (e.key === 'F5') { e.preventDefault(); stamp(); return; }
+  if (e.key === 'F3' && !fb.hidden) { e.preventDefault(); step(e.shiftKey ? -1 : 1); return; }
+  if (e.altKey && !m) {
+    if (k === 'n') { e.preventDefault(); newTab(); } else if (k === 'w') { e.preventDefault(); closeDoc(act); }
+    else if (k === 'p') { e.preventDefault(); setView(S.view === 'split' ? 'edit' : 'split'); }
+    return;
+  }
+  if (!m) return;
+  if (k === 's') { e.preventDefault(); saveDoc(cur(), e.shiftKey); }
+  else if (e.shiftKey) return;
+  else if (k === 'o') { e.preventDefault(); openFiles(); }
+  else if (k === 'n') { e.preventDefault(); newTab(); }
+  else if (k === 'f') { e.preventDefault(); openFind(false); }
+  else if (k === 'h') { e.preventDefault(); openFind(true); }
+  else if (k === '=' || k === '+') { e.preventDefault(); zoom(10); }
+  else if (k === '-') { e.preventDefault(); zoom(-10); }
+  else if (k === '0') { e.preventDefault(); zoom(0); }
+});
+addEventListener('pagehide', () => { clearTimeout(timer); persist(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { clearTimeout(timer); persist(); } });
+
+// ---------- init ----------
+try { Object.assign(S, JSON.parse(store.get(K.c) || '{}')); } catch { /* defaults */ }
+if (!['edit', 'split', 'preview'].includes(S.view)) S.view = 'edit';
+S.zoom = Math.min(300, Math.max(50, +S.zoom || 100));
+try {
+  const ss = JSON.parse(store.get(K.s) || 'null');
+  if (ss && Array.isArray(ss.docs)) { docs = ss.docs.filter(d => d && typeof d.text === 'string').map(d => ({ id: String(d.id || uid()), name: String(d.name || ''), text: d.text, dirty: !!d.dirty, handle: null })); act = String(ss.act || ''); }
+} catch { toast('Saved session could not be read; starting fresh.', 5000); }
+if (!docs.length) docs.push(mkDoc('# Welcome to Notepad\n\nA plain-text editor with **Markdown** preview. Switch views from the status bar, **View** menu or `Alt+P`.\n\n- Drafts are kept in *this browser only* and are not synced between devices.\n- Use **File → Save** to write a real `.md` or `.txt` file (Chrome and Edge save in place; other browsers download).\n- Drag a text file onto the window to open it.\n\n> Tip: `Ctrl+H` finds and replaces.\n\n| Shortcut | Action |\n| --- | --- |\n| Ctrl+N | New tab |\n| Ctrl+O | Open |\n| Ctrl+S | Save |\n| F5 | Insert time and date |\n', '', null, false));
+if (!docs.some(d => d.id === act)) act = docs[0].id;
+applyS(); setActive(act, false);
+})();
+</script>
+</body>
+</html>
